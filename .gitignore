@@ -1,0 +1,10 @@
+# Compiled build outputs
+out/
+*.class
+
+# IDE & OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
