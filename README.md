@@ -6,7 +6,7 @@
 | --- | --- |
 | **Nama** | Imam Alfandiyansa |
 | **NIM** | L0125047 |
-| **Kelas** | `[Isi Kelas Anda]` |
+| **Kelas** | C |
 
 ---
 
