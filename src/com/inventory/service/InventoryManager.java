@@ -306,6 +306,36 @@ public class InventoryManager {
         return count;
     }
 
+    /**
+     * Menghitung jumlah jenis barang untuk status stok tertentu (Aman, Menipis, atau Habis).
+     */
+    public int countByStatus(String status) {
+        if (status == null) {
+            return 0;
+        }
+        int count = 0;
+        for (InventoryItem item : items) {
+            if (status.equalsIgnoreCase(item.getStatusStok())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Mengembalikan daftar barang stok kritis (Habis dan Menipis), diurutkan dari stok terendah.
+     */
+    public List<InventoryItem> getCriticalStockItems() {
+        List<InventoryItem> critical = new ArrayList<>();
+        for (InventoryItem item : getItemsSortedByStok()) {
+            String status = item.getStatusStok();
+            if (InventoryItem.STATUS_HABIS.equals(status) || InventoryItem.STATUS_MENIPIS.equals(status)) {
+                critical.add(item);
+            }
+        }
+        return critical;
+    }
+
     public String normalizeSku(String sku) {
         if (sku == null) {
             return "";

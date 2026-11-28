@@ -1,199 +1,125 @@
-# Prompt Pengembangan Aplikasi: Mini Inventory Manager (Java Swing)
+# Tugas: Perbaikan Skala Tampilan (HiDPI / Full Screen), Proporsi Layout & Dialog Tambah/Edit Barang
 
-Bertindaklah sebagai Senior Java Software Engineer. Kerjakan proyek praktikum Pemrograman Berorientasi Objek (PBO) pada repositori lokal ini sesuai seluruh ketentuan di file `Penugasan.txt`.
+Bertindaklah sebagai Senior Java Swing Engineer dan UI/UX Craftsman.
 
-> **Catatan Penting Repositori:**
-> - Jangan menghapus atau mengubah isi file `Penugasan.txt`.
-> - Perbarui file `README.md` sesuai spesifikasi di bagian akhir prompt ini.
+Tampilan V2 aplikasi **Mini Inventory Manager** secara estetika (warna soft, kartu, badge, dan struktur navigasi) sudah bagus, namun setelah diuji langsung ditemukan beberapa masalah ergonomi dan layout yang wajib diperbaiki:
 
----
+1. **Tampilan Terlalu Kecil Saat Full Screen (Masalah Skala HiDPI / Layar Resolusi Tinggi):**
+   - Pada layar beresolusi tinggi (khususnya Linux/desktop HiDPI di mana JVM sering gagal membaca *fractional scaling* OS sehingga `GraphicsConfiguration` melaporkan `scaleX = 1.0`), seluruh elemen UI (font, sidebar, tabel, tombol, ikon, dan dialog) dirender dalam piksel fisik mentah. Akibatnya, saat jendela di-maximize/full screen, seluruh tampilan terlihat sangat kecil, renggang, dan melelahkan mata.
+2. **Jendela Dialog `Tambah Barang Baru` / `Edit Barang` Terlalu Kecil & Ada Bug Layout:**
+   - Ukuran dialog modal terasa terlalu kecil/sempit di layar.
+   - Komponen `SoftComboBox` (`Kategori *`) terlihat gepeng/lebih pendek dibandingkan `SoftTextField` di atas dan bawahnya.
+   - Teks pada kotak informasi **`Aturan Status Stok Otomatis`** terpotong di sebelah kanan (`... • Aman (>`).
+3. **Proporsi Kolom Tabel & Area Full Screen:**
+   - Pada mode non-full screen, kolom `Nama Barang` masih sedikit memotong nama barang yang agak panjang (`...`).
+   - Pada mode full screen di layar lebar, jarak antar kolom terasa terlalu jauh/kosong secara horizontal.
 
-## 1. Tujuan & Gambaran Program
-
-Bangun aplikasi desktop GUI bernama **Mini Inventory Manager (Aplikasi Manajemen Stok & Inventaris Barang)** menggunakan **Java Swing murni (Pure JDK)** tanpa dependensi library eksternal (tanpa Maven/Gradle, tanpa JavaFX, tanpa library pihak ketiga) agar proyek dapat langsung dikompilasi dan dijalankan menggunakan `javac` dan `java` standar.
-
-Aplikasi ini digunakan untuk mengelola data stok barang secara interaktif dalam bentuk tabel, memantau status ketersediaan stok secara otomatis, melihat ringkasan inventaris per kategori, serta menyimpan dan memuat data dari file CSV.
-
----
-
-## 2. Teknologi & Batasan Teknis
-
-- **Bahasa:** Java (kompatibel dengan JDK 11 ke atas).
-- **GUI Framework:** Java Swing (`javax.swing.*`, `java.awt.*`) pure JDK.
-- **Tampilan:** Gunakan `Nimbus` Look & Feel (dengan fallback ke System Look & Feel) serta penataan layout, warna, padding, dan tipografi yang bersih dan modern.
-- **Arsitektur:** Terapkan prinsip OOP yang baik (enkapsulasi, pemisahan tanggung jawab / layered architecture: `model`, `exception`, `io`, `service`, `ui`).
+> **Aturan Keras:**
+> - Tetap **100% Pure JDK Java Swing** (tanpa library eksternal/FlatLaf/JavaFX).
+> - **Jangan merusak estetika soft modern** yang sudah ada dan **jangan merusak backend** (`model`, `service`, `io`, `exception`, maupun seluruh syarat `Penugasan.txt`).
+> - **Jangan `git commit` / `git push` otomatis** agar saya bisa meninjau ulang tampilannya dulu.
 
 ---
 
-## 3. Struktur Proyek yang Diharapkan
+## Langkah 1: Audit Kode UI Saat Ini
 
-```text
-Praktikum-PBO-Java-GUI/
-├── Penugasan.txt                  # Jangan diubah/dihapus
-├── README.md                      # Diperbarui sesuai spesifikasi
-├── data/
-│   └── inventory.csv              # Data awal (sample 6-8 barang) agar langsung siap demo
-├── screenshots/
-│   └── .gitkeep                   # Tempat menyimpan minimal 2 screenshot GUI
-└── src/
-    └── com/
-        └── inventory/
-            ├── Main.java
-            ├── model/
-            │   └── InventoryItem.java
-            ├── exception/
-            │   ├── DuplicateSkuException.java
-            │   └── InvalidInventoryDataException.java
-            ├── io/
-            │   └── CsvInventoryStorage.java
-            ├── service/
-            │   └── InventoryManager.java
-            └── ui/
-                ├── MainFrame.java
-                └── StatusCellRenderer.java
-```
+Baca terlebih dahulu seluruh file di:
+- `src/com/inventory/Main.java`
+- `src/com/inventory/ui/theme/` (`AppTheme.java`, `VectorIcons.java`)
+- `src/com/inventory/ui/components/` (`SoftComboBox.java`, `SoftTextField.java`, `SearchField.java`, `SoftButton.java`, `RoundedPanel.java`, `SegmentedStockBar.java`, `CategoryDonutChart.java`, `ModernTableHelper.java`, `StatusPillRenderer.java`)
+- `src/com/inventory/ui/dialogs/` (`ItemFormDialog.java`, `SoftConfirmDialog.java` / dialog lainnya)
+- `src/com/inventory/ui/views/` (`InventoryView.java`, `CategorySummaryView.java`, `CriticalStockView.java`)
+- `src/com/inventory/ui/MainFrame.java`
 
 ---
 
-## 4. Spesifikasi Data & Fitur Fungsional
+## Langkah 2: Implementasi Sistem Adaptive HiDPI Scaling di `AppTheme.java`
 
-### A. Model Data (`InventoryItem`)
-Setiap barang memiliki atribut:
-1. `sku` (`String`) — Kode unik barang (contoh: `ELK-001`, `ATK-002`).
-2. `namaBarang` (`String`) — Nama barang.
-3. `kategori` (`String`) — Pilihan kategori: `Elektronik`, `ATK`, `Makanan & Minuman`, `Peralatan`, `Lainnya`.
-4. `stok` (`int`) — Jumlah stok (`>= 0`).
-5. `hargaSatuan` (`double`) — Harga per unit (`> 0`).
+Bangun mekanisme scaling terpusat yang bekerja konsisten di Linux (GNOME/KDE/Wayland/X11), Windows, maupun macOS **tanpa bergantung pada keberhasilan scaling OS ke JVM**:
 
-Atribut turunan (method di model):
-- `getTotalNilai()` → mengembalikan `stok * hargaSatuan`.
-- `getStatusStok()`:
-  - `"Habis"` jika `stok == 0`
-  - `"Menipis"` jika `stok >= 1 && stok <= 5`
-  - `"Aman"` jika `stok > 5`
-
-### B. Fitur CRUD & Tabel (`JTable`)
-1. **Create (Tambah Barang):**
-   - Form input untuk SKU, Nama Barang, Kategori (`JComboBox`), Stok, dan Harga Satuan.
-   - Sediakan tombol **"Auto SKU"** yang secara otomatis membuat kode SKU unik berdasarkan kategori terpilih (misal kategori `Elektronik` → `ELK-001`, `ATK` → `ATK-001`, dst.).
-2. **Read (Tampil Data dalam Tabel):**
-   - Menampilkan kolom: `SKU`, `Nama Barang`, `Kategori`, `Stok`, `Harga Satuan`, `Total Nilai`, `Status Stok`.
-   - Format mata uang Rupiah (contoh: `Rp 150.000`) pada kolom harga dan total nilai.
-   - Gunakan custom `TableCellRenderer` (`StatusCellRenderer`) untuk mewarnai kolom `Status Stok`:
-     - `Aman` → teks/aksen hijau
-     - `Menipis` → teks/aksen oranye/kuning gelap
-     - `Habis` → teks/aksen merah
-   - Mendukung pengurutan kolom (klik header tabel) dan klik baris untuk mengisi form otomatis.
-3. **Update (Ubah Barang):**
-   - Pilih baris di tabel → data terisi ke form → pengguna mengubah data → klik tombol **"Update"** untuk memperbarui data.
-   - Saat mode edit/update, tangani validasi agar tidak bentrok dengan SKU milik barang lain.
-4. **Delete (Hapus Barang):**
-   - Pilih baris di tabel → klik tombol **"Hapus"** → tampilkan dialog konfirmasi (`JOptionPane.showConfirmDialog`) sebelum menghapus data.
-5. **Reset Form:**
-   - Tombol **"Bersihkan"** untuk mengosongkan form dan membatalkan seleksi baris tabel.
-
-### C. Fitur Pencarian, Filter & Ringkasan
-- **Live Search:** Kolom pencarian untuk mencari barang berdasarkan potongan `SKU` atau `Nama Barang` secara real-time (case-insensitive).
-- **Filter Kategori & Status:** Dropdown filter berdasarkan `Semua Kategori` / kategori tertentu dan `Semua Status` / `Aman` / `Menipis` / `Habis`.
-- **Dashboard Ringkasan (Panel Atas):** Menampilkan 4 kartu statistik yang selalu update otomatis:
-  1. Total Jenis Barang
-  2. Total Unit Stok
-  3. Total Nilai Inventaris (Rp)
-  4. Jumlah Barang Menipis / Habis
-- **Dialog/Panel Ringkasan per Kategori:** Tombol **"Ringkasan Kategori"** yang menampilkan rincian jumlah jenis barang, total unit stok, dan total nilai per kategori dalam dialog/tabel ringkas (memanfaatkan `HashMap`).
-
-### D. Fitur CSV & File I/O
-- **Auto-Load saat Startup:** Saat aplikasi dibuka, otomatis memuat data dari `data/inventory.csv`. Jika file belum ada, buat folder `data/` secara otomatis tanpa error.
-- **Simpan ke CSV:** Tombol **"Simpan CSV"** untuk menyimpan seluruh data saat ini ke `data/inventory.csv` dengan notifikasi sukses.
-- **Export CSV...:** Tombol menggunakan `JFileChooser` agar pengguna bisa menyimpan data ke lokasi/nama file `.csv` pilihan sendiri.
-- **Import CSV...:** Tombol menggunakan `JFileChooser` untuk memuat data dari file `.csv` eksternal, dengan penanganan error yang aman jika isi CSV tidak valid.
+1. **Font Antialiasing di `Main.java`:**
+   - Pada baris paling awal di `main()` sebelum membuat komponen Swing apa pun, pastikan properti rendering font halus aktif:
+     - `System.setProperty("awt.useSystemAAFontSettings", "on");`
+     - `System.setProperty("swing.aatext", "true");`
+2. **Kalkulasi `UI_SCALE` Otomatis di `AppTheme.java`:**
+   - Buat method `AppTheme.initScale(GraphicsConfiguration gc)` yang dipanggil **sebelum** `MainFrame` atau komponen UI apa pun diinisiasi.
+   - Cek apakah pengguna memberi override manual lewat `-Dapp.uiScale=<angka>` (misal `1.5`). Jika ada dan valid (`0.8` s.d. `2.5`), pakai nilai tersebut.
+   - Jika tidak ada override manual, baca `Rectangle screenBounds = gc.getBounds()` dan `double jvmScale = gc.getDefaultTransform().getScaleX()`:
+     - Jika JVM **belum** menerapkan HiDPI scaling (`jvmScale <= 1.05`):
+       - Hitung skala ergonomis berdasarkan lebar layar logis (`screenWidth = screenBounds.width`):
+         - `screenWidth >= 3200` (layar 4K unscaled) → `UI_SCALE = 1.80`
+         - `screenWidth >= 2400` (layar QHD 2560p / 2.8K unscaled) → `UI_SCALE = 1.45`
+         - `screenWidth >= 1900` (layar FHD 1080p unscaled) → `UI_SCALE = 1.15`
+         - `screenWidth < 1900` → `UI_SCALE = 1.0`
+     - Jika JVM **sudah** menerapkan HiDPI scaling (`jvmScale > 1.05`):
+       - Gunakan `UI_SCALE = 1.0` (atau `1.05` jika perlu sedikit lega) agar **tidak terjadi double-scaling** yang membuat UI kebesaran.
+3. **Helper Scaling Terpusat:**
+   - Sediakan helper wajib di `AppTheme`:
+     - `AppTheme.s(int basePx)` → mengembalikan `Math.max(1, (int) Math.round(basePx * UI_SCALE))`
+     - `AppTheme.sf(float basePx)` → mengembalikan `(float) (basePx * UI_SCALE)`
+     - `AppTheme.font(int style, float baseSize)` → menghasilkan font dengan ukuran `baseSize * UI_SCALE`
+     - `AppTheme.insets(int top, int left, int bottom, int right)` → menghasilkan `Insets` yang sudah diskalakan
+     - `AppTheme.dim(int baseW, int baseH)` → menghasilkan `Dimension` yang sudah diskalakan
+4. **Terapkan ke SELURUH Aplikasi Tanpa Terkecuali:**
+   - Pastikan seluruh konstanta font di `AppTheme` (judul halaman `26–28pt`, KPI `28–30pt`, subjudul `13.5–14pt`, isi tabel `14pt`, header tabel `13pt`, input/dropdown `14.5pt`, tombol `14pt`, badge status `13pt`, sidebar `14pt`, footer `13pt`) dibuat melalui `AppTheme.font(...)`.
+   - Pastikan **seluruh** ukuran dimensi tetap (`sidebarWidth = s(248)`, `buttonHeight = s(42)`, `fieldHeight = s(44)`, `tableRowHeight = s(54)`, `tableHeaderHeight = s(48)`, `cardRadius = s(16)`, `padding`, `gap`, ukuran `CategoryDonutChart`, tebal `SegmentedStockBar`, dan seluruh ukuran serta ketebalan stroke di `VectorIcons`) menggunakan `AppTheme.s(...)` / `AppTheme.sf(...)`.
 
 ---
 
-## 5. Penerapan Wajib Materi Praktikum
+## Langkah 3: Perbaikan Proporsi Jendela Utama & Mode Full Screen (`MainFrame` & Views)
 
-Pastikan seluruh materi pada `Penugasan.txt` diterapkan secara nyata, jelas, dan bersih di dalam kode:
-
-1. **File I/O Operation (`CsvInventoryStorage.java`):**
-   - Gunakan `BufferedReader` & `BufferedWriter` (`Files.newBufferedReader` / `Files.newBufferedWriter` dengan encoding `UTF-8`) menggunakan blok `try-with-resources`.
-   - Sertakan header CSV: `SKU,Nama Barang,Kategori,Stok,Harga Satuan`.
-   - Tangani escaping karakter koma (`,`) dan tanda kutip ganda (`"`) agar format CSV tetap valid meskipun nama barang mengandung koma.
-
-2. **Java Exception (`exception/` & validasi di `service/` serta `ui/`):**
-   - Buat minimal 2 custom exception:
-     - `DuplicateSkuException`: dilempar saat menambahkan/mengubah barang dengan SKU yang sudah digunakan barang lain.
-     - `InvalidInventoryDataException`: dilempar saat input kosong, format SKU tidak valid, stok negatif (`< 0`), harga `<= 0`, atau baris file CSV korup.
-   - Tangani `NumberFormatException` dan `IOException` dengan baik, lalu tampilkan pesan kesalahan yang informatif ke pengguna melalui `JOptionPane.showMessageDialog` (`ERROR_MESSAGE`). Aplikasi tidak boleh crash.
-
-3. **String Operation (minimal 1, terapkan beberapa secara natural):**
-   - Normalisasi input menggunakan `trim()`, `toUpperCase()`, dan `replaceAll("\\s+", " ")`.
-   - Generator kode SKU otomatis menggunakan `substring()`, `toUpperCase()`, dan `String.format()`.
-   - Pencarian barang secara case-insensitive menggunakan `toLowerCase()` dan `contains()`.
-   - Parsing dan escaping data CSV menggunakan `split()`, `replace()`, `startsWith()`, dan `endsWith()`.
-
-4. **Collections (`InventoryManager.java`):**
-   - `List<InventoryItem>` / `ArrayList<InventoryItem>` sebagai penyimpanan utama data inventaris di memori.
-   - `Map<String, CategorySummary>` / `HashMap<String, Integer>` (atau `LinkedHashMap`) untuk menghitung agregasi jumlah item, total stok, dan total nilai per kategori.
-   - `Comparator` untuk pengurutan daftar item (misal berdasarkan SKU atau stok).
+1. **Ukuran Awal Jendela yang Proporsional (Mode Non-Full Screen):**
+   - Hitung area kerja layar yang tersedia lewat `GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds()`.
+   - Atur ukuran default `MainFrame` menjadi sekitar `84%` lebar × `86%` tinggi area kerja layar (dengan batas minimum yang aman, misal `s(1060) x s(680)` dan tidak pernah melebihi `95%` area kerja layar).
+   - Buka jendela di tengah layar (`setLocationRelativeTo(null)`).
+   - Dengan ini, perpindahan dari mode windowed ke full screen tidak lagi terasa jomplang atau tiba-tiba terlihat kecil.
+2. **Kenyamanan Tampilan Saat Full Screen (Layar Lebar):**
+   - Pada area konten utama (`InventoryView`, `CategorySummaryView`, `CriticalStockView`), gunakan padding luar yang lega (`s(28)`–`s(32)`).
+   - Untuk mencegah elemen di layar super lebar merenggang terlalu jauh secara horizontal, pertimbangkan pembatas lebar konten yang elegan (misal konten utama mengisi penuh secara responsif hingga `s(1520)` dan berada di tengah jika viewport jauh lebih lebar dari `s(1520)`, ATAU atur bobot kolom tabel & hero card agar tetap proporsional dan nyaman dipindai mata).
+3. **Proporsi Kolom `JTable` yang Lebih Baik (`InventoryView` & `CriticalStockView`):**
+   - Atur `preferredWidth` dan `minWidth` kolom tabel secara proporsional (menggunakan `AppTheme.s(...)`) dengan prioritas ruang terbesar pada **`Nama Barang`** (sekitar `28%–32%` dari lebar tabel) agar nama barang seperti *"Keyboard Mechanical RGB, Switch Blue"* dan *"Spidol Whiteboard Snowman Hitam"* tampil penuh tanpa terpotong `...` di mode windowed maupun full screen.
+   - Berikan ruang yang pas untuk `SKU` (cukup untuk pill badge tanpa sesak), `Kategori`, `Stok`, `Harga Satuan`, `Total Nilai`, dan `Status Stok` (pill badge lega dan terpusat).
 
 ---
 
-## 6. Panduan Desain UI/UX (Java Swing)
+## Langkah 4: Perbaikan Total Dialog `Tambah Barang Baru` / `Edit Barang` (`ItemFormDialog`) & `SoftComboBox`
 
-- Ukuran jendela awal sekitar `1180 x 700` piksel, tampil di tengah layar (`setLocationRelativeTo(null)`), dan dapat di-resize dengan rapi.
-- Susunan layout yang direkomendasikan:
-  - **Atas (North):** Header bar berwarna navy/slate gelap dengan judul aplikasi & subjudul, diikuti 4 kartu ringkasan statistik dengan border lembut.
-  - **Kiri (West):** Panel Form Input & Tombol Aksi CRUD (`Tambah`, `Update`, `Hapus`, `Bersihkan`, dan `Auto SKU`) yang tertata rapi menggunakan `GridBagLayout` dengan label jelas dan padding nyaman.
-  - **Tengah (Center):** Toolbar Pencarian + Filter Kategori + Filter Status di bagian atas, diikuti `JTable` dalam `JScrollPane` dengan tinggi baris proporsional (`rowHeight` sekitar 28–30px) dan warna baris selang-seling (zebra striping).
-  - **Bawah (South):** Action bar untuk operasi file (`Simpan CSV`, `Export CSV`, `Import CSV`, `Ringkasan Kategori`) dan status bar kecil di sebelah kanan yang menampilkan lokasi file aktif / status terakhir (contoh: `"Data berhasil dimuat: 7 barang"`).
+Perbaiki seluruh kekurangan pada dialog form dan komponen dropdown:
 
----
-
-## 7. Data Sample Awal (`data/inventory.csv`)
-
-Buat file `data/inventory.csv` berisi 6–8 contoh data barang yang realistis dan beragam (mencakup status `Aman`, `Menipis`, dan `Habis` serta beberapa kategori berbeda) agar saat aplikasi pertama kali dijalankan, tabel dan statistik langsung terlihat hidup dan siap diambil screenshot-nya.
-
----
-
-## 8. Pembaruan File `README.md`
-
-Perbarui `README.md` di root repository dengan struktur rapi berbahasa Indonesia yang memuat seluruh ketentuan `Penugasan.txt`:
-
-1. **Judul Proyek:** Mini Inventory Manager — Aplikasi Manajemen Stok & Inventaris Barang (Java Swing)
-2. **Identitas Mahasiswa:**
-   - **Nama:** Imam Alfandiyansa
-   - **NIM:** L0125047
-   - **Kelas:** `[Isi Kelas Anda]`
-3. **Deskripsi Program:** Penjelasan singkat tentang fungsi aplikasi dan fitur-fitur utamanya (CRUD, Tabel, CSV, Filter/Search, Ringkasan Kategori).
-4. **Penerapan Materi PBO:** Tabel/daftar singkat yang memetakan lokasi kelas/method untuk setiap syarat tugas:
-   - CRUD & JTable
-   - Simpan/Muat CSV (File I/O)
-   - Java Exception (Custom & Built-in)
-   - String Operation
-   - Collections (`ArrayList`, `HashMap`)
-5. **Struktur Direktori Proyek**
-6. **Cara Compile dan Menjalankan Program** via terminal (untuk Linux/macOS dan Windows):
-   ```bash
-   javac -d out -sourcepath src src/com/inventory/Main.java
-   java -cp out com.inventory.Main
-   ```
-7. **Screenshot GUI (Minimal 2 Gambar):**
-   Sertakan bagian khusus dengan placeholder markdown image yang mengarah ke folder `screenshots/` (beserta keterangan singkat gambar apa yang perlu diambil):
-   - `screenshots/tampilan-utama.png` (Tampilan utama aplikasi dengan tabel inventaris & dashboard ringkasan)
-   - `screenshots/ringkasan-atau-crud.png` (Tampilan fitur pencarian/filter, dialog ringkasan kategori, atau proses update/export CSV)
+1. **Ukuran Dialog Lebih Besar & Lega:**
+   - Perbesar dimensi basis `ItemFormDialog` menjadi minimal **`base 660 x 620 px`** (lalu diskalakan dengan `AppTheme.s(...)`, dan di-clamp agar tidak melebihi `90%` lebar/tinggi layar).
+   - Gunakan `pack()` setelah mengatur `preferredSize` konten utama dan tetapkan `minimumSize` yang aman agar tidak ada komponen yang tergencet atau terpotong.
+   - Perbesar jarak vertikal antar field (`s(16)`–`s(18)`), padding isi form (`s(28)`), dan ukuran font di dalam form:
+     - Judul modal: `base 22pt Bold`
+     - Subjudul modal: `base 13.5pt`
+     - Label input (`Kode SKU *`, `Nama Barang *`, dst.): `base 14pt Bold`
+     - Isi input & dropdown: `base 14.5pt`
+     - Tombol `Auto SKU`, `Batal`, `+ Tambah Barang` / `Simpan Perubahan`: tinggi `s(44)`, font `base 14pt Bold`, padding horizontal lega.
+2. **Perbaikan Tinggi & Visual `SoftComboBox`:**
+   - Samakan tinggi persis `SoftComboBox` dengan `SoftTextField` (`height = AppTheme.s(44)` atau `s(46)`).
+   - Pastikan `getPreferredSize()`, `getMinimumSize()`, dan `getMaximumSize()` pada `SoftComboBox` konsisten menghormati tinggi tersebut (termasuk saat diletakkan di `GridBagLayout` atau `BoxLayout` agar tidak pernah tergencet/gepeng lagi!).
+   - Pastikan padding dalam teks terpilih, ikon panah bawah vektor, dan item di popup list (`rowHeight = s(38)`) ikut diskalakan dan terlihat sejajar rapi dengan `SoftTextField`.
+3. **Perbaikan Kotak `Aturan Status Stok Otomatis` (Anti-Terpotong):**
+   - Ubah struktur kotak info di bagian bawah form menjadi **2 baris yang rapi** agar tidak pernah terpotong pada lebar apa pun:
+     - **Baris 1:** Label kecil `Aturan Status Stok Otomatis:` (teks muted semi-bold).
+     - **Baris 2:** Tiga indikator sejajar dengan spasi lega (`• Habis (0 unit)`   `• Menipis (1–5 unit)`   `• Aman (> 5 unit)`), menggunakan warna semantik soft yang sesuai.
+4. **Cek Dialog Lainnya (`SoftConfirmDialog`, Pesan Validasi, dll.):**
+   - Pastikan dialog konfirmasi hapus dan pesan error/sukses juga diskalakan menggunakan `AppTheme.s(...)` (lebar basis minimal `460px` terskala) dengan tombol dan teks yang lega dan tidak terpotong.
 
 ---
 
-## 9. Verifikasi & Pengujian Sebelum Selesai
+## Langkah 5: Sinkronisasi Skill & Verifikasi Akhir
 
-Setelah selesai menulis seluruh kode dan file pendukung:
-1. Kompilasi seluruh kode sumber dengan `javac -d out -sourcepath src src/com/inventory/Main.java` dan pastikan **0 error**.
-2. Jalankan pengujian verifikasi singkat (headless/non-GUI melalui kelas test sementara atau unit check yang bersih, lalu hapus jika tidak diperlukan atau simpan di folder `test/`) untuk memverifikasi:
-   - Tambah, ubah, dan hapus data berfungsi benar.
-   - `DuplicateSkuException` benar-benar dilempar saat SKU duplikat.
-   - `InvalidInventoryDataException` benar-benar dilempar saat stok negatif/input kosong.
-   - Auto-generate SKU dan pencarian string bekerja dengan tepat.
-   - Ringkasan per kategori menggunakan `HashMap` menghasilkan angka yang akurat.
-   - Simpan ke CSV dan muat ulang dari CSV mempertahankan seluruh data secara utuh (termasuk nama barang yang mengandung koma).
-3. Pastikan file `Penugasan.txt` tetap utuh dan tidak ada file sampah/build artifact (`.class` di folder `out/`) yang lupa masuk `.gitignore`. Tambahkan `.gitignore` untuk mengabaikan `out/` dan `*.class`.
-4. Berikan ringkasan singkat di akhir mengenai file yang dibuat, hasil kompilasi & pengujian, serta langkah cepat bagi pengguna untuk menjalankan GUI dan menambahkan 2 screenshot ke `README.md`.
+1. **Perbarui Skill Lokal (`.agents/skills/swing-soft-modern-ui/`):**
+   - Tambahkan catatan ringkas mengenai mekanisme `AppTheme.initScale(GraphicsConfiguration)` dan aturan scaling `AppTheme.s(...)` ke `resources/design-tokens.md` dan `resources/swing-components.md` agar dokumentasi skill selalu akurat dengan implementasi terbaru.
+2. **Kompilasi & Uji Menyeluruh:**
+   - Compile ulang seluruh proyek (`javac -encoding UTF-8 -d bin ...`) dan pastikan **0 error**.
+   - Verifikasi tidak ada `NullPointerException`, exception layout, atau regresi pada seluruh fitur backend (CRUD, Auto-SKU, CSV load/save/import/export, HashMap Ringkasan Kategori, Stok Kritis, Custom Exceptions, String Operations).
+   - Uji secara khusus apakah `AppTheme.UI_SCALE` tercetak informatif (opsional di console log startup, misal `[UI] Screen: 2560x1440 | JVM scale: 1.0 | Applied UI scale: 1.45`) sehingga saya bisa memverifikasi bahwa scaling aktif dengan benar saat saya menjalankannya.
+
+## Ringkasan Output yang Diharapkan di Akhir Sesi
+
+Setelah selesai, tampilkan ringkasan singkat berisi:
+1. Daftar file yang diperbaiki beserta perubahan inti (termasuk rumus scaling yang diterapkan).
+2. Konfirmasi hasil kompilasi dan smoke test.
+3. Perintah menjalankan aplikasi (termasuk contoh opsi opsional `-Dapp.uiScale=1.5` jika saya ingin mencoba skala manual di terminal).

@@ -12,14 +12,16 @@
 
 ## Deskripsi Program
 
-**Mini Inventory Manager** adalah aplikasi desktop GUI berbasis **Java Swing murni (Pure JDK)** tanpa library eksternal untuk mengelola data stok dan inventaris barang secara interaktif.
+**Mini Inventory Manager (V2)** adalah aplikasi desktop GUI berbasis **Java Swing murni (Pure JDK)** tanpa library eksternal dengan tampilan **Soft Modern UI** (tema *Warm Alabaster*, sidebar *Muted Slate-Teal*, komponen custom `Graphics2D` anti-aliased, serta tipografi dan skala ergonomis yang nyaman di mata).
 
 ### Fitur Utama
-- **CRUD Data Barang Lengkap:** Tambah, tampilkan, ubah, dan hapus data barang (`SKU`, `Nama Barang`, `Kategori`, `Stok`, `Harga Satuan`) dilengkapi fitur **Auto SKU** berdasarkan kategori terpilih dan tombol **Bersihkan** form.
-- **Tabel Interaktif (`JTable`):** Menampilkan daftar inventaris beserta `Total Nilai` otomatis dalam format Rupiah (`Rp`), pewarnaan status stok (`Aman`, `Menipis`, `Habis`) menggunakan custom `TableCellRenderer`, pengurutan kolom (klik header tabel), serta seleksi baris untuk mengisi form secara otomatis.
-- **Dashboard Statistik & Ringkasan Kategori:** 4 kartu ringkasan real-time (*Total Jenis Barang*, *Total Unit Stok*, *Total Nilai Inventaris*, dan *Stok Menipis / Habis*) serta dialog **Ringkasan Kategori** berbasis `HashMap`/`LinkedHashMap`.
-- **Live Search & Filter:** Pencarian real-time berdasarkan potongan `SKU` atau `Nama Barang` (case-insensitive) yang dapat dikombinasikan dengan filter **Kategori** dan **Status Stok**.
-- **Penyimpanan & Pertukaran CSV:** Auto-load otomatis dari `data/inventory.csv` saat startup, **Simpan CSV**, **Export CSV...**, dan **Import CSV...** menggunakan `JFileChooser` dengan penanganan karakter koma dan tanda kutip ganda.
+- **Navigasi 3 Halaman (`CardLayout` + Sidebar Kiri):**
+  1. **Inventaris:** Dashboard ringkasan (*Hero Overview Card* berisi Total Nilai Inventaris, Total Unit Stok, Total Jenis Barang, dan **`SegmentedStockBar`** proporsi `Aman`/`Menipis`/`Habis`), baris **Category Pill Tabs** 1 klik, live search, filter status, dan tabel inventaris modern.
+  2. **Ringkasan Kategori:** Visualisasi agregasi `HashMap`/`LinkedHashMap` menggunakan grafik **`CategoryDonutChart`** anti-aliased dan grid kartu pastel per kategori yang dapat diklik untuk langsung memfilter tabel inventaris.
+  3. **Stok Kritis:** Pemantauan khusus barang berstatus `Habis` (0 unit) dan `Menipis` (1–5 unit) terurut dari stok terendah dengan badge penghitung di sidebar serta tombol cepat **Restock / Edit**.
+- **CRUD Data Barang via Modal Lapang (`ItemFormDialog`):** Tambah barang baru, ubah/restock barang (termasuk via *double-click* baris atau menu klik kanan), generator **Auto SKU**, validasi inline ramah, serta konfirmasi sebelum menghapus data (`SoftConfirmDialog`).
+- **Tabel Interaktif (`JTable`):** Tinggi baris lega (`50px`), tanpa garis grid vertikal, hover baris lembut, badge SKU, format mata uang Rupiah (`Rp`), sorting kolom, dan **`StatusPillRenderer`** berbentuk pill pastel dengan titik warna (`• Aman`, `• Menipis`, `• Habis`).
+- **Penyimpanan & Pertukaran CSV:** Auto-load otomatis dari `data/inventory.csv` saat startup, indikator perubahan belum disimpan, dialog konfirmasi simpan saat menutup aplikasi, serta aksi **Simpan CSV**, **Import CSV...**, dan **Export CSV...** via `JFileChooser`.
 
 ---
 
@@ -27,11 +29,11 @@
 
 | Materi Praktikum | Implementasi dalam Proyek | Lokasi Kelas & Method |
 | --- | --- | --- |
-| **CRUD & JTable** | Form input CRUD, custom `AbstractTableModel`, sorting kolom, seleksi baris, serta custom renderer status stok (`Aman`/`Menipis`/`Habis`) dan mata uang Rupiah. | `MainFrame` (`handleCreateItem`, `handleUpdateItem`, `handleDeleteItem`, `InventoryTableModel`), `StatusCellRenderer` (`getTableCellRendererComponent`) |
-| **Simpan/Muat CSV (File I/O)** | Baca dan tulis file CSV berencoding UTF-8 menggunakan `BufferedReader` & `BufferedWriter` (`Files.newBufferedReader` / `Files.newBufferedWriter`) dengan `try-with-resources`, header CSV, serta escaping koma & tanda kutip ganda. | `CsvInventoryStorage` (`save`, `load`, `ensureParentDirectory`, `formatCsvRow`, `escapeCsvField`, `parseCsvLine`) |
-| **Java Exception (Custom & Built-in)** | Custom exception `DuplicateSkuException` dan `InvalidInventoryDataException`, serta penanganan `NumberFormatException` dan `IOException` dengan dialog error `JOptionPane` agar aplikasi tidak crash. | `DuplicateSkuException`, `InvalidInventoryDataException`, `InventoryManager` (`addItem`, `updateItem`, `validateFields`), `CsvInventoryStorage` (`load`), `MainFrame` |
+| **CRUD & JTable** | Modal CRUD `ItemFormDialog`, konfirmasi hapus `SoftConfirmDialog`, custom `InventoryTableModel`, sorting kolom, *double-click* edit, serta custom renderer pill status & Rupiah. | `MainFrame`, `InventoryView`, `CriticalStockView`, `ItemFormDialog`, `ModernTableHelper`, `StatusPillRenderer` |
+| **Simpan/Muat CSV (File I/O)** | Baca dan tulis file CSV UTF-8 menggunakan `BufferedReader` & `BufferedWriter` (`Files.newBufferedReader` / `Files.newBufferedWriter`) dengan `try-with-resources`, header CSV, serta escaping koma & tanda kutip ganda. | `CsvInventoryStorage` (`save`, `load`, `ensureParentDirectory`, `formatCsvRow`, `escapeCsvField`, `parseCsvLine`) |
+| **Java Exception (Custom & Built-in)** | Custom exception `DuplicateSkuException` dan `InvalidInventoryDataException`, serta penanganan `NumberFormatException` dan `IOException` melalui validasi inline dialog & `SoftConfirmDialog` tanpa crash. | `DuplicateSkuException`, `InvalidInventoryDataException`, `InventoryManager`, `CsvInventoryStorage`, `ItemFormDialog`, `MainFrame` |
 | **String Operation** | Normalisasi input (`trim`, `toUpperCase`, `replaceAll`), generator SKU otomatis (`substring`, `toUpperCase`, `String.format`), pencarian case-insensitive (`toLowerCase`, `contains`), serta parsing/escaping CSV (`split`, `replace`, `startsWith`, `endsWith`). | `InventoryManager` (`normalizeSku`, `normalizeText`, `generateAutoSku`, `searchAndFilter`), `CsvInventoryStorage` (`escapeCsvField`, `parseCsvLine`, `isQuotedField`) |
-| **Collections (`ArrayList`, `HashMap`, `Comparator`)** | `List<InventoryItem>` (`ArrayList`) untuk penyimpanan data di memori, `Map<String, CategorySummary>` (`HashMap` & `LinkedHashMap`) untuk agregasi per kategori, dan `Comparator` untuk pengurutan item. | `InventoryManager` (`items`, `getCategorySummaries`, `getItemsSortedBySku`, `getItemsSortedByStok`) |
+| **Collections (`ArrayList`, `HashMap`, `Comparator`)** | `List<InventoryItem>` (`ArrayList`) untuk data di memori, `Map<String, CategorySummary>` (`HashMap` & `LinkedHashMap`) untuk halaman Ringkasan Kategori, serta `Comparator` untuk pengurutan SKU dan prioritas Stok Kritis. | `InventoryManager` (`items`, `getCategorySummaries`, `getItemsSortedBySku`, `getItemsSortedByStok`, `getCriticalStockItems`) |
 
 ---
 
@@ -61,7 +63,26 @@ Praktikum-PBO-Java-GUI/
             │   └── InventoryManager.java
             └── ui/
                 ├── MainFrame.java
-                └── StatusCellRenderer.java
+                ├── components/
+                │   ├── CategoryDonutChart.java
+                │   ├── ModernTableHelper.java
+                │   ├── RoundedPanel.java
+                │   ├── SearchField.java
+                │   ├── SegmentedStockBar.java
+                │   ├── SoftButton.java
+                │   ├── SoftComboBox.java
+                │   ├── SoftTextField.java
+                │   └── StatusPillRenderer.java
+                ├── dialogs/
+                │   ├── ItemFormDialog.java
+                │   └── SoftConfirmDialog.java
+                ├── theme/
+                │   ├── AppTheme.java
+                │   └── VectorIcons.java
+                └── views/
+                    ├── CategorySummaryView.java
+                    ├── CriticalStockView.java
+                    └── InventoryView.java
 ```
 
 ---
@@ -72,13 +93,13 @@ Pastikan **JDK 11 atau lebih baru** sudah terpasang (`java -version` dan `javac 
 
 ### Linux / macOS
 ```bash
-javac -d out -sourcepath src src/com/inventory/Main.java
+javac -encoding UTF-8 -d out -sourcepath src src/com/inventory/Main.java
 java -cp out com.inventory.Main
 ```
 
 ### Windows (Command Prompt / PowerShell)
 ```powershell
-javac -d out -sourcepath src src\com\inventory\Main.java
+javac -encoding UTF-8 -d out -sourcepath src src\com\inventory\Main.java
 java -cp out com.inventory.Main
 ```
 
@@ -86,12 +107,12 @@ java -cp out com.inventory.Main
 
 ## Screenshot GUI
 
-> **Petunjuk:** Jalankan aplikasi, ambil minimal 2 screenshot antarmuka GUI, lalu simpan ke folder `screenshots/` dengan nama file berikut agar otomatis tampil di README ini.
+> **Petunjuk:** Jalankan aplikasi, ambil minimal 2 screenshot antarmuka GUI V2, lalu simpan ke folder `screenshots/` dengan nama file berikut agar otomatis tampil di README ini.
 
-### 1. Tampilan Utama Aplikasi (Tabel Inventaris & Dashboard Ringkasan)
-![Tampilan Utama Mini Inventory Manager](screenshots/tampilan-utama.png)
-*Menampilkan header, 4 kartu statistik ringkasan, form input CRUD, tabel inventaris berwarna sesuai status stok, dan action bar CSV.*
+### 1. Dashboard Inventaris Utama (Sidebar, Hero Overview, & Tabel Modern)
+![Dashboard Inventaris Mini Inventory Manager](screenshots/tampilan-utama.png)
+*Menampilkan navigasi sidebar Muted Slate-Teal, Hero Overview Card dengan Segmented Stock Bar, Category Pill Tabs, live search, dan tabel inventaris dengan Status Pill Badge.*
 
-### 2. Fitur Pencarian/Filter, Ringkasan Kategori, atau Proses CRUD/CSV
-![Ringkasan Kategori atau Proses CRUD](screenshots/ringkasan-atau-crud.png)
-*Menampilkan dialog Ringkasan Inventaris per Kategori, hasil live search/filter, atau proses update/export data CSV.*
+### 2. Ringkasan Kategori / Form Tambah-Edit Barang / Stok Kritis
+![Ringkasan Kategori atau Form CRUD](screenshots/ringkasan-atau-crud.png)
+*Menampilkan halaman Ringkasan Kategori (Donut Chart & grid kartu pastel), tampilan Stok Kritis, atau dialog modal Tambah/Edit Barang dengan Auto SKU.*
