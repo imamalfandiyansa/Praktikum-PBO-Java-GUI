@@ -1,18 +1,17 @@
-# Mini Inventory Manager — Aplikasi Manajemen Stok & Inventaris Barang (Java Swing)
+# Mini Inventory Manager — Aplikasi Manajemen Stok & Inventaris Barang
 
-## Identitas Mahasiswa
+## Identitas
 
-| Keterangan | Detail |
 | --- | --- |
 | **Nama** | Imam Alfandiyansa |
 | **NIM** | L0125047 |
-| **Kelas** | `[Isi Kelas Anda]` |
+| **Kelas** | C |
 
 ---
 
 ## Deskripsi Program
 
-**Mini Inventory Manager (V2)** adalah aplikasi desktop GUI berbasis **Java Swing murni (Pure JDK)** tanpa library eksternal dengan tampilan **Soft Modern UI** (tema *Warm Alabaster*, sidebar *Muted Slate-Teal*, komponen custom `Graphics2D` anti-aliased, serta tipografi dan skala ergonomis yang nyaman di mata).
+**Mini Inventory Manager** adalah aplikasi desktop GUI berbasis **Java Swing murni (Pure JDK)** tanpa library eksternal dengan tampilan **Soft Modern UI** (tema *Warm Alabaster*, sidebar *Muted Slate-Teal*, komponen custom `Graphics2D` anti-aliased, serta tipografi dan skala ergonomis yang nyaman di mata).
 
 ### Fitur Utama
 - **Navigasi 3 Halaman (`CardLayout` + Sidebar Kiri):**
@@ -87,7 +86,7 @@ Praktikum-PBO-Java-GUI/
 
 ---
 
-## Unduh & Jalankan Cepat (GitHub Releases)
+## Unduh & Jalankan Cepat
 
 Tidak perlu melakukan kompilasi manual jika hanya ingin langsung menjalankan aplikasi. Pastikan **Java 17 atau lebih baru** (JRE/JDK) sudah terpasang.
 
@@ -124,12 +123,10 @@ java -cp out com.inventory.Main
 
 ## Screenshot GUI
 
-> **Petunjuk:** Jalankan aplikasi, ambil minimal 2 screenshot antarmuka GUI V2, lalu simpan ke folder `screenshots/` dengan nama file berikut agar otomatis tampil di README ini.
-
-### 1. Dashboard Inventaris Utama (Sidebar, Hero Overview, & Tabel Modern)
+### 1. Dashboard Inventaris Utama
 ![Dashboard Inventaris Mini Inventory Manager](screenshots/tampilan-utama.png)
 *Menampilkan navigasi sidebar Muted Slate-Teal, Hero Overview Card dengan Segmented Stock Bar, Category Pill Tabs, live search, dan tabel inventaris dengan Status Pill Badge.*
 
-### 2. Ringkasan Kategori / Form Tambah-Edit Barang / Stok Kritis
-![Ringkasan Kategori atau Form CRUD](screenshots/ringkasan-atau-crud.png)
+### 2. Fitur-Fitur
+![Ringkasan Kategori / Form Tambah-Edit Barang / Stok Kritis / Pencarian Barang](screenshots/ringkasan-kategori.png)
 *Menampilkan halaman Ringkasan Kategori (Donut Chart & grid kartu pastel), tampilan Stok Kritis, atau dialog modal Tambah/Edit Barang dengan Auto SKU.*
