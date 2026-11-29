@@ -10,4 +10,8 @@ out/
 Thumbs.db
 
 prompt.md
+Penugasan.txt
 skills/
+.agents/
+dist/
+*.jar
