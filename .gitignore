@@ -1,0 +1,21 @@
+# Compiled build outputs
+out/
+bin/
+dist/
+*.class
+*.jar
+*.zip
+
+# IDE & OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local workspace & task files
+prompt.md
+Penugasan.txt
+skills/
+.agents/
+
