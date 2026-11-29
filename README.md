@@ -2,10 +2,20 @@
 
 ## Identitas
 
-| --- | --- |
-| **Nama** | Imam Alfandiyansa |
-| **NIM** | L0125047 |
-| **Kelas** | C |
+<table>
+  <tr>
+    <td><strong>Nama</strong></td>
+    <td>Imam Alfandiyansa</td>
+  </tr>
+  <tr>
+    <td><strong>NIM</strong></td>
+    <td>L0125047</td>
+  </tr>
+  <tr>
+    <td><strong>Kelas</strong></td>
+    <td>C</td>
+  </tr>
+</table>
 
 ---
 
@@ -128,5 +138,19 @@ java -cp out com.inventory.Main
 *Menampilkan navigasi sidebar Muted Slate-Teal, Hero Overview Card dengan Segmented Stock Bar, Category Pill Tabs, live search, dan tabel inventaris dengan Status Pill Badge.*
 
 ### 2. Fitur-Fitur
-![Ringkasan Kategori / Form Tambah-Edit Barang / Stok Kritis / Pencarian Barang](screenshots/ringkasan-kategori.png)
-*Menampilkan halaman Ringkasan Kategori (Donut Chart & grid kartu pastel), tampilan Stok Kritis, atau dialog modal Tambah/Edit Barang dengan Auto SKU.*
+
+#### a. Ringkasan Kategori
+![Ringkasan Kategori](screenshots/ringkasan-kategori.png)
+*Menampilkan agregasi data per kategori berbasis `HashMap` dengan grafik Donut Chart, komposisi nilai & stok, serta grid kartu pastel yang dapat diklik untuk langsung memfilter inventaris.*
+
+#### b. Form Tambah / Edit Barang
+![Form Tambah-Edit Barang](screenshots/tambah-barang.png)
+*Menampilkan dialog modal CRUD untuk menambah atau mengubah data barang, dilengkapi tombol generator **Auto SKU** dan informasi aturan status stok otomatis.*
+
+#### c. Stok Kritis & Prioritas Restock
+![Stok Kritis](screenshots/stok.png)
+*Menampilkan pemantauan khusus barang berstatus `Habis` (0 unit) dan `Menipis` (1–5 unit) yang diurutkan dari stok terendah beserta tombol cepat **Restock / Edit** dan **Hapus**.*
+
+#### d. Pencarian Barang (Live Search)
+![Pencarian Barang](screenshots/pencarian-barang.png)
+*Menampilkan pencarian real-time (case-insensitive) berdasarkan kata kunci pada nama barang/SKU beserta indikator jumlah hasil pencarian dan status perubahan yang belum disimpan ke CSV.*
