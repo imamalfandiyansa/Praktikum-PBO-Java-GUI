@@ -1,25 +1,183 @@
 package com.inventory.io;
 
+import com.inventory.Main;
 import com.inventory.exception.InvalidInventoryDataException;
 import com.inventory.model.InventoryItem;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.CodeSource;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Kelas utilitas File I/O untuk membaca dan menyimpan data inventaris dalam format CSV (UTF-8).
+ * Kelas utilitas File I/O untuk membaca dan menyimpan data inventaris dalam format CSV (UTF-8),
+ * termasuk resolusi path otomatis yang aman saat aplikasi dijalankan dari Executable JAR maupun mode development.
  */
 public class CsvInventoryStorage {
 
     public static final String CSV_HEADER = "SKU,Nama Barang,Kategori,Stok,Harga Satuan";
+    private static final String DEFAULT_DATA_DIR_NAME = "data";
+    private static final String DEFAULT_CSV_FILE_NAME = "inventory.csv";
     private static final int EXPECTED_COLUMNS = 5;
+
+    /**
+     * Hasil inisialisasi / auto-bootstrap file CSV bawaan saat aplikasi pertama kali dibuka.
+     */
+    public static class BootstrapResult {
+        private final Path resolvedPath;
+        private final List<InventoryItem> items;
+        private final boolean newlyCreated;
+
+        public BootstrapResult(Path resolvedPath, List<InventoryItem> items, boolean newlyCreated) {
+            this.resolvedPath = resolvedPath;
+            this.items = Collections.unmodifiableList(new ArrayList<>(items));
+            this.newlyCreated = newlyCreated;
+        }
+
+        public Path getResolvedPath() {
+            return resolvedPath;
+        }
+
+        public List<InventoryItem> getItems() {
+            return items;
+        }
+
+        public boolean isNewlyCreated() {
+            return newlyCreated;
+        }
+    }
+
+    /**
+     * Menentukan lokasi file {@code data/inventory.csv} secara cerdas:
+     * <ul>
+     *   <li>Jika dijalankan dari file {@code .jar}, menggunakan folder induk tempat file {@code .jar} berada
+     *       (fallback ke {@code user.dir} hanya jika folder tersebut tidak dapat ditulis).</li>
+     *   <li>Jika dijalankan dari mode development ({@code bin/}, {@code out/}, atau IDE), tetap menggunakan
+     *       path relatif {@code data/inventory.csv} di root proyek.</li>
+     * </ul>
+     *
+     * @return lokasi path CSV bawaan yang sudah diresolusi
+     */
+    public static Path resolveDefaultCsvPath() {
+        Path devDefaultPath = Paths.get(DEFAULT_DATA_DIR_NAME, DEFAULT_CSV_FILE_NAME);
+        try {
+            CodeSource codeSource = Main.class.getProtectionDomain().getCodeSource();
+            if (codeSource != null && codeSource.getLocation() != null) {
+                URI locationUri = codeSource.getLocation().toURI();
+                if ("file".equalsIgnoreCase(locationUri.getScheme())) {
+                    Path codeLocation = Paths.get(locationUri).toAbsolutePath().normalize();
+                    if (isJarPath(codeLocation)) {
+                        Path jarDir = codeLocation.getParent();
+                        if (jarDir != null && isWritableBaseDirectory(jarDir)) {
+                            return jarDir.resolve(DEFAULT_DATA_DIR_NAME).resolve(DEFAULT_CSV_FILE_NAME);
+                        }
+                        return resolveWorkingDirCsvPath();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Fallback aman ke path development standar
+        }
+        return devDefaultPath;
+    }
+
+    /**
+     * Mengembalikan lokasi fallback {@code data/inventory.csv} berbasis working directory ({@code user.dir}).
+     */
+    public static Path resolveWorkingDirCsvPath() {
+        Path userDir = Paths.get(System.getProperty("user.dir", ".")).toAbsolutePath().normalize();
+        return userDir.resolve(DEFAULT_DATA_DIR_NAME).resolve(DEFAULT_CSV_FILE_NAME);
+    }
+
+    /**
+     * Memformat label path agar tetap ringkas di antarmuka pengguna (misal {@code data/inventory.csv}).
+     */
+    public static String formatDisplayPath(Path path) {
+        if (path == null) {
+            return DEFAULT_DATA_DIR_NAME + "/" + DEFAULT_CSV_FILE_NAME;
+        }
+        Path fileName = path.getFileName();
+        Path parent = path.getParent();
+        if (fileName != null && parent != null && parent.getFileName() != null
+                && DEFAULT_DATA_DIR_NAME.equalsIgnoreCase(parent.getFileName().toString())
+                && DEFAULT_CSV_FILE_NAME.equalsIgnoreCase(fileName.toString())) {
+            return DEFAULT_DATA_DIR_NAME + "/" + DEFAULT_CSV_FILE_NAME;
+        }
+        return fileName != null ? fileName.toString() : path.toString();
+    }
+
+    private static boolean isJarPath(Path path) {
+        if (path == null || Files.isDirectory(path)) {
+            return false;
+        }
+        Path fileName = path.getFileName();
+        return fileName != null && fileName.toString().toLowerCase(Locale.ROOT).endsWith(".jar");
+    }
+
+    private static boolean isWritableBaseDirectory(Path baseDir) {
+        if (baseDir == null || !Files.exists(baseDir) || !Files.isDirectory(baseDir)) {
+            return false;
+        }
+        Path dataDir = baseDir.resolve(DEFAULT_DATA_DIR_NAME);
+        Path csvFile = dataDir.resolve(DEFAULT_CSV_FILE_NAME);
+        if (Files.exists(csvFile)) {
+            return Files.isWritable(csvFile) && Files.isWritable(dataDir);
+        }
+        if (Files.exists(dataDir)) {
+            return Files.isDirectory(dataDir) && Files.isWritable(dataDir);
+        }
+        return Files.isWritable(baseDir);
+    }
+
+    /**
+     * Memuat data dari lokasi CSV bawaan; jika folder {@code data/} atau file {@code inventory.csv}
+     * belum ada (atau kosong), otomatis membuat folder dan menulis data bawaan ({@code defaultSeeds}).
+     * Jika terjadi {@link AccessDeniedException} pada direktori JAR, otomatis fallback ke {@code user.dir}.
+     *
+     * @param defaultSeeds daftar data bawaan (32 barang) yang ditulis saat bootstrap awal
+     * @return hasil pemuatan/bootstrap beserta path CSV aktual yang digunakan
+     * @throws IOException                   jika operasi baca/tulis gagal
+     * @throws InvalidInventoryDataException jika isi file CSV yang ada tidak valid
+     */
+    public BootstrapResult loadOrBootstrapDefault(List<InventoryItem> defaultSeeds)
+            throws IOException, InvalidInventoryDataException {
+        Path primaryPath = resolveDefaultCsvPath();
+        try {
+            return loadOrBootstrapAt(primaryPath, defaultSeeds);
+        } catch (AccessDeniedException | SecurityException ex) {
+            Path fallbackPath = resolveWorkingDirCsvPath();
+            if (!primaryPath.toAbsolutePath().normalize().equals(fallbackPath.toAbsolutePath().normalize())) {
+                return loadOrBootstrapAt(fallbackPath, defaultSeeds);
+            }
+            throw ex;
+        }
+    }
+
+    private BootstrapResult loadOrBootstrapAt(Path csvPath, List<InventoryItem> defaultSeeds)
+            throws IOException, InvalidInventoryDataException {
+        ensureParentDirectory(csvPath);
+        List<InventoryItem> loaded = Files.exists(csvPath)
+                ? load(csvPath)
+                : Collections.emptyList();
+
+        if (!loaded.isEmpty()) {
+            return new BootstrapResult(csvPath, loaded, false);
+        }
+
+        List<InventoryItem> seeds = defaultSeeds == null ? Collections.emptyList() : defaultSeeds;
+        save(csvPath, seeds);
+        return new BootstrapResult(csvPath, seeds, true);
+    }
 
     /**
      * Memastikan direktori induk file tersedia sebelum operasi baca/tulis.

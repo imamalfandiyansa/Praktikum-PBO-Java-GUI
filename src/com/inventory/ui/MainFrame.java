@@ -34,9 +34,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Locale;
 
@@ -44,8 +42,6 @@ import java.util.Locale;
  * Jendela utama Mini Inventory Manager V2 dengan Adaptive HiDPI Scaling, Sidebar Muted Slate-Teal, dan CardLayout 3 View.
  */
 public class MainFrame extends JFrame {
-
-    private static final Path DEFAULT_CSV_PATH = Paths.get("data", "inventory.csv");
 
     private static final String VIEW_INVENTARIS = "VIEW_INVENTARIS";
     private static final String VIEW_RINGKASAN = "VIEW_RINGKASAN";
@@ -66,7 +62,8 @@ public class MainFrame extends JFrame {
     private CriticalStockView criticalStockView;
 
     // State File & Sinkronisasi
-    private Path activeFilePath = DEFAULT_CSV_PATH;
+    private Path defaultCsvPath = CsvInventoryStorage.resolveDefaultCsvPath();
+    private Path activeFilePath = defaultCsvPath;
     private boolean hasUnsavedChanges;
     private String lastStatusMessage = "Siap.";
 
@@ -344,31 +341,26 @@ public class MainFrame extends JFrame {
 
     private void loadInitialData() {
         try {
-            storage.ensureParentDirectory(DEFAULT_CSV_PATH);
-            List<InventoryItem> loaded = Files.exists(DEFAULT_CSV_PATH)
-                    ? storage.load(DEFAULT_CSV_PATH)
-                    : java.util.Collections.emptyList();
+            List<InventoryItem> defaultSeeds = InventoryManager.createDefaultSeedItems();
+            CsvInventoryStorage.BootstrapResult result = storage.loadOrBootstrapDefault(defaultSeeds);
+            defaultCsvPath = result.getResolvedPath();
+            activeFilePath = defaultCsvPath;
 
-            if (!loaded.isEmpty()) {
-                manager.replaceAll(loaded);
-                activeFilePath = DEFAULT_CSV_PATH;
-                hasUnsavedChanges = false;
-                lastStatusMessage = "Tersimpan di " + DEFAULT_CSV_PATH + " (" + loaded.size() + " barang)";
+            manager.replaceAll(result.getItems());
+            hasUnsavedChanges = false;
+            String displayPath = CsvInventoryStorage.formatDisplayPath(defaultCsvPath);
+            if (result.isNewlyCreated()) {
+                lastStatusMessage = "Data awal dibuat di " + displayPath + " (" + result.getItems().size() + " barang)";
             } else {
-                List<InventoryItem> defaultSeeds = InventoryManager.createDefaultSeedItems();
-                manager.replaceAll(defaultSeeds);
-                storage.save(DEFAULT_CSV_PATH, manager.getAllItems());
-                activeFilePath = DEFAULT_CSV_PATH;
-                hasUnsavedChanges = false;
-                lastStatusMessage = "Data awal dibuat di " + DEFAULT_CSV_PATH + " (" + defaultSeeds.size() + " barang)";
+                lastStatusMessage = "Tersimpan di " + displayPath + " (" + result.getItems().size() + " barang)";
             }
             refreshAllViews();
         } catch (IOException | InvalidInventoryDataException | DuplicateSkuException ex) {
             hasUnsavedChanges = false;
-            lastStatusMessage = "Gagal memuat data awal dari " + DEFAULT_CSV_PATH;
+            lastStatusMessage = "Gagal memuat data awal dari " + CsvInventoryStorage.formatDisplayPath(defaultCsvPath);
             refreshAllViews();
             SoftConfirmDialog.showError(this, "Gagal Memuat Data Awal",
-                    "Terjadi kesalahan saat membaca " + DEFAULT_CSV_PATH + ":\n" + ex.getMessage());
+                    "Terjadi kesalahan saat membaca " + defaultCsvPath.toAbsolutePath().normalize() + ":\n" + ex.getMessage());
         }
     }
 
@@ -409,15 +401,16 @@ public class MainFrame extends JFrame {
 
     private boolean saveDefaultCsvInternal(boolean showDialog) {
         try {
-            storage.save(DEFAULT_CSV_PATH, manager.getAllItems());
-            activeFilePath = DEFAULT_CSV_PATH;
+            storage.save(defaultCsvPath, manager.getAllItems());
+            activeFilePath = defaultCsvPath;
             hasUnsavedChanges = false;
-            lastStatusMessage = "Tersimpan di " + DEFAULT_CSV_PATH + " (" + manager.getTotalJenisBarang() + " barang)";
+            lastStatusMessage = "Tersimpan di " + CsvInventoryStorage.formatDisplayPath(defaultCsvPath)
+                    + " (" + manager.getTotalJenisBarang() + " barang)";
             refreshAllViews();
             if (showDialog) {
                 SoftConfirmDialog.showSuccess(this, "Simpan CSV Berhasil",
                         "Berhasil menyimpan " + manager.getTotalJenisBarang() + " barang ke:\n"
-                                + DEFAULT_CSV_PATH.toAbsolutePath());
+                                + defaultCsvPath.toAbsolutePath().normalize());
             }
             return true;
         } catch (IOException ex) {
@@ -463,7 +456,7 @@ public class MainFrame extends JFrame {
             manager.replaceAll(imported);
             activeFilePath = sourcePath;
             hasUnsavedChanges = !sourcePath.toAbsolutePath().normalize()
-                    .equals(DEFAULT_CSV_PATH.toAbsolutePath().normalize());
+                    .equals(defaultCsvPath.toAbsolutePath().normalize());
             lastStatusMessage = "Berhasil import " + imported.size() + " barang dari " + sourcePath.getFileName();
             refreshAllViews();
             SoftConfirmDialog.showSuccess(this, "Import CSV Berhasil",
@@ -496,7 +489,7 @@ public class MainFrame extends JFrame {
     }
 
     private void refreshAllViews() {
-        String sourceLabel = activeFilePath.toString();
+        String sourceLabel = CsvInventoryStorage.formatDisplayPath(activeFilePath);
         inventoryView.refreshData(sourceLabel, hasUnsavedChanges, lastStatusMessage);
         categorySummaryView.refreshData();
         criticalStockView.refreshData();

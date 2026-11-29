@@ -87,6 +87,23 @@ Praktikum-PBO-Java-GUI/
 
 ---
 
+## Unduh & Jalankan Cepat (GitHub Releases)
+
+Tidak perlu melakukan kompilasi manual jika hanya ingin langsung menjalankan aplikasi. Pastikan **Java 17 atau lebih baru** (JRE/JDK) sudah terpasang.
+
+1. Buka halaman **Releases** pada repository GitHub ini dan unduh salah satu paket rilis:
+   - **`MiniInventoryManager-v1.0.0.zip`** *(Direkomendasikan)* — paket lengkap berisi `MiniInventoryManager.jar`, dataset awal `data/inventory.csv` (32 barang), skrip peluncur, dan panduan singkat.
+   - **`MiniInventoryManager.jar`** — file executable JAR mandiri (otomatis membuat `data/inventory.csv` berisi 32 data bawaan di folder yang sama saat pertama kali dijalankan).
+2. Jika mengunduh `.zip`, ekstrak arsip lalu jalankan aplikasi:
+   - **Windows:** klik ganda `run-windows.bat`
+   - **Linux / macOS:** jalankan `./run-linux-mac.sh`
+3. Atau jalankan langsung lewat terminal / Command Prompt dari folder tempat file `.jar` berada:
+   ```bash
+   java -jar MiniInventoryManager.jar
+   ```
+
+---
+
 ## Cara Compile dan Menjalankan Program
 
 Pastikan **JDK 11 atau lebih baru** sudah terpasang (`java -version` dan `javac -version`).
