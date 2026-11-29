@@ -345,15 +345,22 @@ public class MainFrame extends JFrame {
     private void loadInitialData() {
         try {
             storage.ensureParentDirectory(DEFAULT_CSV_PATH);
-            if (Files.exists(DEFAULT_CSV_PATH)) {
-                List<InventoryItem> loaded = storage.load(DEFAULT_CSV_PATH);
+            List<InventoryItem> loaded = Files.exists(DEFAULT_CSV_PATH)
+                    ? storage.load(DEFAULT_CSV_PATH)
+                    : java.util.Collections.emptyList();
+
+            if (!loaded.isEmpty()) {
                 manager.replaceAll(loaded);
                 activeFilePath = DEFAULT_CSV_PATH;
                 hasUnsavedChanges = false;
                 lastStatusMessage = "Tersimpan di " + DEFAULT_CSV_PATH + " (" + loaded.size() + " barang)";
             } else {
+                List<InventoryItem> defaultSeeds = InventoryManager.createDefaultSeedItems();
+                manager.replaceAll(defaultSeeds);
+                storage.save(DEFAULT_CSV_PATH, manager.getAllItems());
+                activeFilePath = DEFAULT_CSV_PATH;
                 hasUnsavedChanges = false;
-                lastStatusMessage = "Folder data siap (" + DEFAULT_CSV_PATH + " belum dibuat)";
+                lastStatusMessage = "Data awal dibuat di " + DEFAULT_CSV_PATH + " (" + defaultSeeds.size() + " barang)";
             }
             refreshAllViews();
         } catch (IOException | InvalidInventoryDataException | DuplicateSkuException ex) {

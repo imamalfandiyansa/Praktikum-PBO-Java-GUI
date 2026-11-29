@@ -1,125 +1,99 @@
-# Tugas: Perbaikan Skala Tampilan (HiDPI / Full Screen), Proporsi Layout & Dialog Tambah/Edit Barang
+# Tugas: Perbanyak & Perbarui Dataset Inventaris dengan Harga Realistis di Indonesia
 
-Bertindaklah sebagai Senior Java Swing Engineer dan UI/UX Craftsman.
+Bertindaklah sebagai Senior Java Engineer.
 
-Tampilan V2 aplikasi **Mini Inventory Manager** secara estetika (warna soft, kartu, badge, dan struktur navigasi) sudah bagus, namun setelah diuji langsung ditemukan beberapa masalah ergonomi dan layout yang wajib diperbaiki:
-
-1. **Tampilan Terlalu Kecil Saat Full Screen (Masalah Skala HiDPI / Layar Resolusi Tinggi):**
-   - Pada layar beresolusi tinggi (khususnya Linux/desktop HiDPI di mana JVM sering gagal membaca *fractional scaling* OS sehingga `GraphicsConfiguration` melaporkan `scaleX = 1.0`), seluruh elemen UI (font, sidebar, tabel, tombol, ikon, dan dialog) dirender dalam piksel fisik mentah. Akibatnya, saat jendela di-maximize/full screen, seluruh tampilan terlihat sangat kecil, renggang, dan melelahkan mata.
-2. **Jendela Dialog `Tambah Barang Baru` / `Edit Barang` Terlalu Kecil & Ada Bug Layout:**
-   - Ukuran dialog modal terasa terlalu kecil/sempit di layar.
-   - Komponen `SoftComboBox` (`Kategori *`) terlihat gepeng/lebih pendek dibandingkan `SoftTextField` di atas dan bawahnya.
-   - Teks pada kotak informasi **`Aturan Status Stok Otomatis`** terpotong di sebelah kanan (`... • Aman (>`).
-3. **Proporsi Kolom Tabel & Area Full Screen:**
-   - Pada mode non-full screen, kolom `Nama Barang` masih sedikit memotong nama barang yang agak panjang (`...`).
-   - Pada mode full screen di layar lebar, jarak antar kolom terasa terlalu jauh/kosong secara horizontal.
+Tampilan UI/UX aplikasi **Mini Inventory Manager** sudah berjalan dengan baik. Sekarang saya ingin memperkaya isi data inventaris agar lebih banyak (dari 8 item menjadi **32 item**), realistis sesuai produk dan harga pasar di Indonesia (dalam Rupiah), serta terdistribusi merata di seluruh kategori dan status stok agar tabel, fitur scroll, filter, pencarian, grafik ringkasan kategori, dan halaman stok kritis terlihat hidup dan representatif.
 
 > **Aturan Keras:**
-> - Tetap **100% Pure JDK Java Swing** (tanpa library eksternal/FlatLaf/JavaFX).
-> - **Jangan merusak estetika soft modern** yang sudah ada dan **jangan merusak backend** (`model`, `service`, `io`, `exception`, maupun seluruh syarat `Penugasan.txt`).
-> - **Jangan `git commit` / `git push` otomatis** agar saya bisa meninjau ulang tampilannya dulu.
+>
+> * Jangan mengubah desain UI/UX atau merusak fitur backend yang sudah berjalan baik.
+> * Pastikan format CSV tetap kompatibel penuh dengan parser/writer CSV yang sudah ada (termasuk *quoting/escaping* untuk nama barang yang mengandung tanda koma).
+> * Pastikan tidak ada masalah *integer overflow* pada kalkulasi **Total Nilai Inventaris** (gunakan `long` atau `double` saat menjumlahkan `stok * hargaSatuan` untuk seluruh barang).
+> * **Jangan `git commit` / `git push` otomatis** agar saya bisa mengecek hasilnya terlebih dahulu.
 
----
+## Langkah 1: Audit File CSV & Seed Data Default
 
-## Langkah 1: Audit Kode UI Saat Ini
+1. Periksa file penyimpanan aktif `data/inventory.csv` (cek header kolom, pemisah, urutan kolom, dan aturan quoting).
+2. Periksa seluruh kode sumber di `src/com/inventory/` untuk menemukan lokasi pembuatan **data awal (seed/default data)** yang digunakan ketika file `data/inventory.csv` belum ada atau kosong.
+3. Periksa tipe data perhitungan total nilai (`getTotalNilai()`, `getTotalInventoryValue()`, ringkasan kategori, dll.) untuk memastikan tidak terjadi overflow jika total nilai mencapai puluhan hingga ratusan juta Rupiah.
 
-Baca terlebih dahulu seluruh file di:
-- `src/com/inventory/Main.java`
-- `src/com/inventory/ui/theme/` (`AppTheme.java`, `VectorIcons.java`)
-- `src/com/inventory/ui/components/` (`SoftComboBox.java`, `SoftTextField.java`, `SearchField.java`, `SoftButton.java`, `RoundedPanel.java`, `SegmentedStockBar.java`, `CategoryDonutChart.java`, `ModernTableHelper.java`, `StatusPillRenderer.java`)
-- `src/com/inventory/ui/dialogs/` (`ItemFormDialog.java`, `SoftConfirmDialog.java` / dialog lainnya)
-- `src/com/inventory/ui/views/` (`InventoryView.java`, `CategorySummaryView.java`, `CriticalStockView.java`)
-- `src/com/inventory/ui/MainFrame.java`
+## Langkah 2: Perbarui `data/inventory.csv` & Seed Data Default (32 Barang Realistis Indonesia)
 
----
+Ganti isi `data/inventory.csv` **dan** sinkronkan method generator data default di kode Java menggunakan daftar **32 barang** berikut yang sudah dibagi merata ke 5 kategori (`Elektronik`, `ATK`, `Makanan & Minuman`, `Peralatan`, `Lainnya`) dengan proporsi status **20 Aman**, **7 Menipis**, dan **5 Habis**:
 
-## Langkah 2: Implementasi Sistem Adaptive HiDPI Scaling di `AppTheme.java`
+### 1. Kategori: `Elektronik` (7 item)
 
-Bangun mekanisme scaling terpusat yang bekerja konsisten di Linux (GNOME/KDE/Wayland/X11), Windows, maupun macOS **tanpa bergantung pada keberhasilan scaling OS ke JVM**:
+| Kode SKU | Nama Barang | Kategori | Stok | Harga Satuan (Rp) | Status Otomatis |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `ELK-001` | Mouse Wireless Logitech M331 | Elektronik | 18 | 245000 | Aman |
+| `ELK-002` | Keyboard Mechanical RGB, Switch Blue | Elektronik | 4 | 485000 | Menipis |
+| `ELK-003` | Monitor LED 24 Inch Full HD | Elektronik | 0 | 1650000 | Habis |
+| `ELK-004` | Flashdisk Sandisk Ultra 64GB USB 3.0 | Elektronik | 25 | 85000 | Aman |
+| `ELK-005` | SSD NVMe M.2 512GB Gen3 | Elektronik | 3 | 620000 | Menipis |
+| `ELK-006` | Headset Gaming Over-Ear Mikrofon | Elektronik | 11 | 275000 | Aman |
+| `ELK-007` | Kabel HDMI 2.0 Braided, Panjang 2 Meter | Elektronik | 14 | 55000 | Aman |
 
-1. **Font Antialiasing di `Main.java`:**
-   - Pada baris paling awal di `main()` sebelum membuat komponen Swing apa pun, pastikan properti rendering font halus aktif:
-     - `System.setProperty("awt.useSystemAAFontSettings", "on");`
-     - `System.setProperty("swing.aatext", "true");`
-2. **Kalkulasi `UI_SCALE` Otomatis di `AppTheme.java`:**
-   - Buat method `AppTheme.initScale(GraphicsConfiguration gc)` yang dipanggil **sebelum** `MainFrame` atau komponen UI apa pun diinisiasi.
-   - Cek apakah pengguna memberi override manual lewat `-Dapp.uiScale=<angka>` (misal `1.5`). Jika ada dan valid (`0.8` s.d. `2.5`), pakai nilai tersebut.
-   - Jika tidak ada override manual, baca `Rectangle screenBounds = gc.getBounds()` dan `double jvmScale = gc.getDefaultTransform().getScaleX()`:
-     - Jika JVM **belum** menerapkan HiDPI scaling (`jvmScale <= 1.05`):
-       - Hitung skala ergonomis berdasarkan lebar layar logis (`screenWidth = screenBounds.width`):
-         - `screenWidth >= 3200` (layar 4K unscaled) → `UI_SCALE = 1.80`
-         - `screenWidth >= 2400` (layar QHD 2560p / 2.8K unscaled) → `UI_SCALE = 1.45`
-         - `screenWidth >= 1900` (layar FHD 1080p unscaled) → `UI_SCALE = 1.15`
-         - `screenWidth < 1900` → `UI_SCALE = 1.0`
-     - Jika JVM **sudah** menerapkan HiDPI scaling (`jvmScale > 1.05`):
-       - Gunakan `UI_SCALE = 1.0` (atau `1.05` jika perlu sedikit lega) agar **tidak terjadi double-scaling** yang membuat UI kebesaran.
-3. **Helper Scaling Terpusat:**
-   - Sediakan helper wajib di `AppTheme`:
-     - `AppTheme.s(int basePx)` → mengembalikan `Math.max(1, (int) Math.round(basePx * UI_SCALE))`
-     - `AppTheme.sf(float basePx)` → mengembalikan `(float) (basePx * UI_SCALE)`
-     - `AppTheme.font(int style, float baseSize)` → menghasilkan font dengan ukuran `baseSize * UI_SCALE`
-     - `AppTheme.insets(int top, int left, int bottom, int right)` → menghasilkan `Insets` yang sudah diskalakan
-     - `AppTheme.dim(int baseW, int baseH)` → menghasilkan `Dimension` yang sudah diskalakan
-4. **Terapkan ke SELURUH Aplikasi Tanpa Terkecuali:**
-   - Pastikan seluruh konstanta font di `AppTheme` (judul halaman `26–28pt`, KPI `28–30pt`, subjudul `13.5–14pt`, isi tabel `14pt`, header tabel `13pt`, input/dropdown `14.5pt`, tombol `14pt`, badge status `13pt`, sidebar `14pt`, footer `13pt`) dibuat melalui `AppTheme.font(...)`.
-   - Pastikan **seluruh** ukuran dimensi tetap (`sidebarWidth = s(248)`, `buttonHeight = s(42)`, `fieldHeight = s(44)`, `tableRowHeight = s(54)`, `tableHeaderHeight = s(48)`, `cardRadius = s(16)`, `padding`, `gap`, ukuran `CategoryDonutChart`, tebal `SegmentedStockBar`, dan seluruh ukuran serta ketebalan stroke di `VectorIcons`) menggunakan `AppTheme.s(...)` / `AppTheme.sf(...)`.
+### 2. Kategori: `ATK` (7 item)
 
----
+| Kode SKU | Nama Barang | Kategori | Stok | Harga Satuan (Rp) | Status Otomatis |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `ATK-001` | Kertas HVS Sinar Dunia A4 80gsm (1 Rim) | ATK | 32 | 56000 | Aman |
+| `ATK-002` | Spidol Whiteboard Snowman Hitam | ATK | 3 | 10500 | Menipis |
+| `ATK-003` | Pulpen Standard AE7 Hitam (1 Lusin) | ATK | 20 | 26000 | Aman |
+| `ATK-004` | Buku Catatan Hardcover A5, 100 Lembar | ATK | 15 | 28000 | Aman |
+| `ATK-005` | Stapler HD-10 Kangaro Besi | ATK | 0 | 22000 | Habis |
+| `ATK-006` | Map Binder Bantex A4 Ring 25mm | ATK | 9 | 42000 | Aman |
+| `ATK-007` | Tinta Printer Epson 003 Hitam Original | ATK | 4 | 92000 | Menipis |
 
-## Langkah 3: Perbaikan Proporsi Jendela Utama & Mode Full Screen (`MainFrame` & Views)
+### 3. Kategori: `Makanan & Minuman` (6 item)
 
-1. **Ukuran Awal Jendela yang Proporsional (Mode Non-Full Screen):**
-   - Hitung area kerja layar yang tersedia lewat `GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds()`.
-   - Atur ukuran default `MainFrame` menjadi sekitar `84%` lebar × `86%` tinggi area kerja layar (dengan batas minimum yang aman, misal `s(1060) x s(680)` dan tidak pernah melebihi `95%` area kerja layar).
-   - Buka jendela di tengah layar (`setLocationRelativeTo(null)`).
-   - Dengan ini, perpindahan dari mode windowed ke full screen tidak lagi terasa jomplang atau tiba-tiba terlihat kecil.
-2. **Kenyamanan Tampilan Saat Full Screen (Layar Lebar):**
-   - Pada area konten utama (`InventoryView`, `CategorySummaryView`, `CriticalStockView`), gunakan padding luar yang lega (`s(28)`–`s(32)`).
-   - Untuk mencegah elemen di layar super lebar merenggang terlalu jauh secara horizontal, pertimbangkan pembatas lebar konten yang elegan (misal konten utama mengisi penuh secara responsif hingga `s(1520)` dan berada di tengah jika viewport jauh lebih lebar dari `s(1520)`, ATAU atur bobot kolom tabel & hero card agar tetap proporsional dan nyaman dipindai mata).
-3. **Proporsi Kolom `JTable` yang Lebih Baik (`InventoryView` & `CriticalStockView`):**
-   - Atur `preferredWidth` dan `minWidth` kolom tabel secara proporsional (menggunakan `AppTheme.s(...)`) dengan prioritas ruang terbesar pada **`Nama Barang`** (sekitar `28%–32%` dari lebar tabel) agar nama barang seperti *"Keyboard Mechanical RGB, Switch Blue"* dan *"Spidol Whiteboard Snowman Hitam"* tampil penuh tanpa terpotong `...` di mode windowed maupun full screen.
-   - Berikan ruang yang pas untuk `SKU` (cukup untuk pill badge tanpa sesak), `Kategori`, `Stok`, `Harga Satuan`, `Total Nilai`, dan `Status Stok` (pill badge lega dan terpusat).
+| Kode SKU | Nama Barang | Kategori | Stok | Harga Satuan (Rp) | Status Otomatis |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `MKN-001` | Kopi Arabika Gayo, Kemasan 250g | Makanan & Minuman | 14 | 68000 | Aman |
+| `MKN-002` | Air Mineral Galon 19 Liter (Isi Ulang) | Makanan & Minuman | 22 | 21000 | Aman |
+| `MKN-003` | Teh Celup Sariwangi Asli (Isi 50) | Makanan & Minuman | 18 | 14500 | Aman |
+| `MKN-004` | Susu UHT Full Cream 1 Liter | Makanan & Minuman | 5 | 19500 | Menipis |
+| `MKN-005` | Biskuit Malkist Crackers Kaleng 400g | Makanan & Minuman | 0 | 32000 | Habis |
+| `MKN-006` | Gula Pasir Gulaku Premium 1 kg | Makanan & Minuman | 16 | 17500 | Aman |
 
----
+### 4. Kategori: `Peralatan` (6 item)
 
-## Langkah 4: Perbaikan Total Dialog `Tambah Barang Baru` / `Edit Barang` (`ItemFormDialog`) & `SoftComboBox`
+| Kode SKU | Nama Barang | Kategori | Stok | Harga Satuan (Rp) | Status Otomatis |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `PRL-001` | Obeng Set Presisi Tekiro 24-in-1 | Peralatan | 0 | 125000 | Habis |
+| `PRL-002` | Tang Kombinasi Tekiro 7 Inch | Peralatan | 8 | 65000 | Aman |
+| `PRL-003` | Meteran Gulung 5 Meter Anti Slip | Peralatan | 12 | 35000 | Aman |
+| `PRL-004` | Kunci L Set Hexagonal 9 Pcs | Peralatan | 4 | 78000 | Menipis |
+| `PRL-005` | Lakban Bening Daimaru 48mm (1 Roll) | Peralatan | 28 | 14000 | Aman |
+| `PRL-006` | Solder Listrik 40W + Dudukan Besi | Peralatan | 7 | 58000 | Aman |
 
-Perbaiki seluruh kekurangan pada dialog form dan komponen dropdown:
+### 5. Kategori: `Lainnya` (6 item)
 
-1. **Ukuran Dialog Lebih Besar & Lega:**
-   - Perbesar dimensi basis `ItemFormDialog` menjadi minimal **`base 660 x 620 px`** (lalu diskalakan dengan `AppTheme.s(...)`, dan di-clamp agar tidak melebihi `90%` lebar/tinggi layar).
-   - Gunakan `pack()` setelah mengatur `preferredSize` konten utama dan tetapkan `minimumSize` yang aman agar tidak ada komponen yang tergencet atau terpotong.
-   - Perbesar jarak vertikal antar field (`s(16)`–`s(18)`), padding isi form (`s(28)`), dan ukuran font di dalam form:
-     - Judul modal: `base 22pt Bold`
-     - Subjudul modal: `base 13.5pt`
-     - Label input (`Kode SKU *`, `Nama Barang *`, dst.): `base 14pt Bold`
-     - Isi input & dropdown: `base 14.5pt`
-     - Tombol `Auto SKU`, `Batal`, `+ Tambah Barang` / `Simpan Perubahan`: tinggi `s(44)`, font `base 14pt Bold`, padding horizontal lega.
-2. **Perbaikan Tinggi & Visual `SoftComboBox`:**
-   - Samakan tinggi persis `SoftComboBox` dengan `SoftTextField` (`height = AppTheme.s(44)` atau `s(46)`).
-   - Pastikan `getPreferredSize()`, `getMinimumSize()`, dan `getMaximumSize()` pada `SoftComboBox` konsisten menghormati tinggi tersebut (termasuk saat diletakkan di `GridBagLayout` atau `BoxLayout` agar tidak pernah tergencet/gepeng lagi!).
-   - Pastikan padding dalam teks terpilih, ikon panah bawah vektor, dan item di popup list (`rowHeight = s(38)`) ikut diskalakan dan terlihat sejajar rapi dengan `SoftTextField`.
-3. **Perbaikan Kotak `Aturan Status Stok Otomatis` (Anti-Terpotong):**
-   - Ubah struktur kotak info di bagian bawah form menjadi **2 baris yang rapi** agar tidak pernah terpotong pada lebar apa pun:
-     - **Baris 1:** Label kecil `Aturan Status Stok Otomatis:` (teks muted semi-bold).
-     - **Baris 2:** Tiga indikator sejajar dengan spasi lega (`• Habis (0 unit)`   `• Menipis (1–5 unit)`   `• Aman (> 5 unit)`), menggunakan warna semantik soft yang sesuai.
-4. **Cek Dialog Lainnya (`SoftConfirmDialog`, Pesan Validasi, dll.):**
-   - Pastikan dialog konfirmasi hapus dan pesan error/sukses juga diskalakan menggunakan `AppTheme.s(...)` (lebar basis minimal `460px` terskala) dengan tombol dan teks yang lega dan tidak terpotong.
+| Kode SKU | Nama Barang | Kategori | Stok | Harga Satuan (Rp) | Status Otomatis |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `LNY-001` | Kotak Penyimpanan Shinpo Container 30L | Lainnya | 9 | 89000 | Aman |
+| `LNY-002` | Kabel Roll Stop Kontak Uticon 4 Lubang | Lainnya | 11 | 95000 | Aman |
+| `LNY-003` | Tisu Wajah Paseo 250 Sheets 2-Ply | Lainnya | 24 | 16500 | Aman |
+| `LNY-004` | Lampu LED Philips 12W Putih Cool Daylight | Lainnya | 3 | 38000 | Menipis |
+| `LNY-005` | Baterai Alkaline ABC AA (Isi 6 Pcs) | Lainnya | 19 | 24000 | Aman |
+| `LNY-006` | Tempat Sampah Injak Plastik 15 Liter | Lainnya | 0 | 72000 | Habis |
 
----
+> **Catatan Format CSV:** Pastikan nama barang yang memiliki tanda koma (seperti `"Keyboard Mechanical RGB, Switch Blue"`, `"Kabel HDMI 2.0 Braided, Panjang 2 Meter"`, `"Buku Catatan Hardcover A5, 100 Lembar"`, dan `"Kopi Arabika Gayo, Kemasan 250g"`) diapit tanda kutip ganda (`"..."`) di `data/inventory.csv` agar terparsing dengan akurat.
 
-## Langkah 5: Sinkronisasi Skill & Verifikasi Akhir
+## Langkah 3: Kompilasi & Verifikasi Menyeluruh
 
-1. **Perbarui Skill Lokal (`.agents/skills/swing-soft-modern-ui/`):**
-   - Tambahkan catatan ringkas mengenai mekanisme `AppTheme.initScale(GraphicsConfiguration)` dan aturan scaling `AppTheme.s(...)` ke `resources/design-tokens.md` dan `resources/swing-components.md` agar dokumentasi skill selalu akurat dengan implementasi terbaru.
-2. **Kompilasi & Uji Menyeluruh:**
-   - Compile ulang seluruh proyek (`javac -encoding UTF-8 -d bin ...`) dan pastikan **0 error**.
-   - Verifikasi tidak ada `NullPointerException`, exception layout, atau regresi pada seluruh fitur backend (CRUD, Auto-SKU, CSV load/save/import/export, HashMap Ringkasan Kategori, Stok Kritis, Custom Exceptions, String Operations).
-   - Uji secara khusus apakah `AppTheme.UI_SCALE` tercetak informatif (opsional di console log startup, misal `[UI] Screen: 2560x1440 | JVM scale: 1.0 | Applied UI scale: 1.45`) sehingga saya bisa memverifikasi bahwa scaling aktif dengan benar saat saya menjalankannya.
+1. Compile ulang seluruh proyek (`javac -encoding UTF-8 -d bin ...`) dan pastikan **0 error**.
+2. Jalankan smoke test / uji baca-tulis `data/inventory.csv` lewat kode atau test kecil sementara (hapus file test sementara jika tidak dipakai) untuk memverifikasi:
+   * Seluruh **32 barang** berhasil dimuat tanpa error/exception.
+   * Nama barang yang mengandung koma terbaca utuh tanpa bergeser kolom.
+   * Distribusi status tepat: **20 Aman**, **7 Menipis**, **5 Habis** (total **12 barang stok kritis**).
+   * Total jenis barang, total unit stok, dan total nilai inventaris (format Rupiah) terhitung akurat tanpa overflow.
+   * Fitur **Auto SKU** tetap menghasilkan nomor urut berikutnya dengan benar (misal `ELK-008`, `ATK-008`, `MKN-007`, `PRL-007`, `LNY-007`).
+   * Jika file `data/inventory.csv` di-simpan ulang (round-trip save & load), seluruh 32 data tetap konsisten.
 
 ## Ringkasan Output yang Diharapkan di Akhir Sesi
 
 Setelah selesai, tampilkan ringkasan singkat berisi:
-1. Daftar file yang diperbaiki beserta perubahan inti (termasuk rumus scaling yang diterapkan).
-2. Konfirmasi hasil kompilasi dan smoke test.
-3. Perintah menjalankan aplikasi (termasuk contoh opsi opsional `-Dapp.uiScale=1.5` jika saya ingin mencoba skala manual di terminal).
+1. Daftar file yang diperbarui (`data/inventory.csv` dan file seed data Java).
+2. Statistik ringkas hasil verifikasi baca data (jumlah jenis barang, total unit stok, total nilai inventaris, dan rincian jumlah Aman / Menipis / Habis).
+3. Konfirmasi hasil kompilasi dan perintah menjalankan aplikasi.

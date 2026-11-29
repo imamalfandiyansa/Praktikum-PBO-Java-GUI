@@ -336,6 +336,58 @@ public class InventoryManager {
         return critical;
     }
 
+    /**
+     * Menghasilkan daftar 32 data barang default (seed data) realistis pasar Indonesia lintas 5 kategori.
+     * Digunakan ketika file data/inventory.csv belum ada atau kosong.
+     */
+    public static List<InventoryItem> createDefaultSeedItems() {
+        List<InventoryItem> seeds = new ArrayList<>(32);
+
+        // Elektronik (7 item)
+        seeds.add(new InventoryItem("ELK-001", "Mouse Wireless Logitech M331", "Elektronik", 18, 245000));
+        seeds.add(new InventoryItem("ELK-002", "Keyboard Mechanical RGB, Switch Blue", "Elektronik", 4, 485000));
+        seeds.add(new InventoryItem("ELK-003", "Monitor LED 24 Inch Full HD", "Elektronik", 0, 1650000));
+        seeds.add(new InventoryItem("ELK-004", "Flashdisk Sandisk Ultra 64GB USB 3.0", "Elektronik", 25, 85000));
+        seeds.add(new InventoryItem("ELK-005", "SSD NVMe M.2 512GB Gen3", "Elektronik", 3, 620000));
+        seeds.add(new InventoryItem("ELK-006", "Headset Gaming Over-Ear Mikrofon", "Elektronik", 11, 275000));
+        seeds.add(new InventoryItem("ELK-007", "Kabel HDMI 2.0 Braided, Panjang 2 Meter", "Elektronik", 14, 55000));
+
+        // ATK (7 item)
+        seeds.add(new InventoryItem("ATK-001", "Kertas HVS Sinar Dunia A4 80gsm (1 Rim)", "ATK", 32, 56000));
+        seeds.add(new InventoryItem("ATK-002", "Spidol Whiteboard Snowman Hitam", "ATK", 3, 10500));
+        seeds.add(new InventoryItem("ATK-003", "Pulpen Standard AE7 Hitam (1 Lusin)", "ATK", 20, 26000));
+        seeds.add(new InventoryItem("ATK-004", "Buku Catatan Hardcover A5, 100 Lembar", "ATK", 15, 28000));
+        seeds.add(new InventoryItem("ATK-005", "Stapler HD-10 Kangaro Besi", "ATK", 0, 22000));
+        seeds.add(new InventoryItem("ATK-006", "Map Binder Bantex A4 Ring 25mm", "ATK", 9, 42000));
+        seeds.add(new InventoryItem("ATK-007", "Tinta Printer Epson 003 Hitam Original", "ATK", 4, 92000));
+
+        // Makanan & Minuman (6 item)
+        seeds.add(new InventoryItem("MKN-001", "Kopi Arabika Gayo, Kemasan 250g", "Makanan & Minuman", 14, 68000));
+        seeds.add(new InventoryItem("MKN-002", "Air Mineral Galon 19 Liter (Isi Ulang)", "Makanan & Minuman", 22, 21000));
+        seeds.add(new InventoryItem("MKN-003", "Teh Celup Sariwangi Asli (Isi 50)", "Makanan & Minuman", 18, 14500));
+        seeds.add(new InventoryItem("MKN-004", "Susu UHT Full Cream 1 Liter", "Makanan & Minuman", 5, 19500));
+        seeds.add(new InventoryItem("MKN-005", "Biskuit Malkist Crackers Kaleng 400g", "Makanan & Minuman", 0, 32000));
+        seeds.add(new InventoryItem("MKN-006", "Gula Pasir Gulaku Premium 1 kg", "Makanan & Minuman", 16, 17500));
+
+        // Peralatan (6 item)
+        seeds.add(new InventoryItem("PRL-001", "Obeng Set Presisi Tekiro 24-in-1", "Peralatan", 0, 125000));
+        seeds.add(new InventoryItem("PRL-002", "Tang Kombinasi Tekiro 7 Inch", "Peralatan", 8, 65000));
+        seeds.add(new InventoryItem("PRL-003", "Meteran Gulung 5 Meter Anti Slip", "Peralatan", 12, 35000));
+        seeds.add(new InventoryItem("PRL-004", "Kunci L Set Hexagonal 9 Pcs", "Peralatan", 4, 78000));
+        seeds.add(new InventoryItem("PRL-005", "Lakban Bening Daimaru 48mm (1 Roll)", "Peralatan", 28, 14000));
+        seeds.add(new InventoryItem("PRL-006", "Solder Listrik 40W + Dudukan Besi", "Peralatan", 7, 58000));
+
+        // Lainnya (6 item)
+        seeds.add(new InventoryItem("LNY-001", "Kotak Penyimpanan Shinpo Container 30L", "Lainnya", 9, 89000));
+        seeds.add(new InventoryItem("LNY-002", "Kabel Roll Stop Kontak Uticon 4 Lubang", "Lainnya", 11, 95000));
+        seeds.add(new InventoryItem("LNY-003", "Tisu Wajah Paseo 250 Sheets 2-Ply", "Lainnya", 24, 16500));
+        seeds.add(new InventoryItem("LNY-004", "Lampu LED Philips 12W Putih Cool Daylight", "Lainnya", 3, 38000));
+        seeds.add(new InventoryItem("LNY-005", "Baterai Alkaline ABC AA (Isi 6 Pcs)", "Lainnya", 19, 24000));
+        seeds.add(new InventoryItem("LNY-006", "Tempat Sampah Injak Plastik 15 Liter", "Lainnya", 0, 72000));
+
+        return seeds;
+    }
+
     public String normalizeSku(String sku) {
         if (sku == null) {
             return "";
